@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAPI Academy - Gestión de Alumnos</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+        body {
+            display: flex;
+            height: 100vh;
+            background-color: #f8fafc;
+            color: #334155;
+        }
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(180deg, #4338ca 0%, #3730a3 100%);
+            color: white;
+            padding: 20px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .logo {
+            width: 180px;
+            height: 60px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100"><text x="50%" y="50%" font-family="Inter" font-size="32" fill="white" text-anchor="middle" dominant-baseline="middle">CAPI</text></svg>') no-repeat center;
+            margin-bottom: 30px;
+        }
+        .nav-links {
+            list-style: none;
+            width: 100%;
+        }
+        .nav-links li {
+            padding: 12px 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .nav-links li:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .nav-links li.active {
+            background: rgba(255,255,255,0.2);
+            font-weight: 600;
+        }
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+        .page-title {
+            font-size: 28px;
+            font-weight: 700;
+        }
+        .import-btn {
+            background: linear-gradient(180deg, #4338ca 0%, #3730a3 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .search-bar {
+            background: white;
+            border-radius: 12px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        .search-bar input {
+            border: none;
+            outline: none;
+            width: 100%;
+            font-size: 16px;
+        }
+        .table-container {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        .table-header {
+            display: grid;
+            grid-template-columns: 2fr 2fr 1fr;
+            padding: 16px 20px;
+            background: #f1f5f9;
+            font-weight: 600;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .table-row {
+            display: grid;
+            grid-template-columns: 2fr 2fr 1fr;
+            padding: 20px;
+            border-bottom: 1px solid #e2e8f0;
+            align-items: center;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #94a3b8;
+        }
+        .pdf-button {
+            background: #0ea5e9;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+            display: none;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* MODAL FIX */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            display: none;
+        }
+        .modal-content {
+            background: #1e293b;
+            color: white;
+            border-radius: 12px;
+            padding: 20px;
+            width: 90%;
+            max-width: 500px;
+        }
+        .modal-content h3 {
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        .modal-content p {
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        .modal-btn {
+            background: #38bdf8;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-weight: 600;
+            cursor: pointer;
+            float: right;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="logo"></div>
+        <ul class="nav-links">
+            <li class="active" data-tab="alumnos">Alumnos</li>
+            <li data-tab="asistencia">Asistencia</li>
+            <li data-tab="tareas">Tareas</li>
+            <li data-tab="writings">Writings</li>
+            <li data-tab="conducta">Conducta</li>
+            <li data-tab="reportes">Reportes</li>
+        </ul>
+    </div>
+    
+    <div class="main-content">
+        <div class="header">
+            <h1 class="page-title">Alumnos</h1>
+            <button class="import-btn" id="import-excel-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M.5 9.913v-3.467c0-.746.693-1.363 1.5-1.363h9.708c.807 0 1.5.617 1.5 1.363v3.467c0 .746-.693 1.363-1.5 1.363H2c-.807 0-1.5-.617-1.5-1.363zM12.5 6.467v3.467c0 .746-.693 1.363-1.5 1.363H2c-.807 0-1.5-.617-1.5-1.363V6.467c0-.746.693-1.363 1.5-1.363h9.008c.807 0 1.5.617 1.5 1.363z"/>
+                    <path d="M12.5 1.913c0 .746-.693 1.363-1.5 1.363H2c-.807 0-1.5-.617-1.5-1.363C.5.617 1.193 0 2 0h9.008c.807 0 1.5.617 1.5 1.913z"/>
+                </svg>
+                IMPORTAR EXCEL
+            </button>
+        </div>
+        
+        <div class="search-bar">
+            <input type="text" placeholder="Buscar por nombre o curso...">
+        </div>
+        
+        <div id="alumnos" class="tab-content active">
+            <div class="table-container">
+                <div class="table-header">
+                    <div>ESTUDIANTE</div>
+                    <div>NIVEL ACADÉMICO</div>
+                    <div>ACCIONES</div>
+                </div>
+                <div class="empty-state">
+                    <p>No hay alumnos registrados. ¡Importa un Excel!</p>
+                </div>
+            </div>
+        </div>
+        
+        <div id="asistencia" class="tab-content">
+            <div class="table-container">
+                <div class="table-header">
+                    <div>ESTUDIANTE</div>
+                    <div>ASISTENCIA</div>
+                    <div>ACCIONES</div>
+                </div>
+                <div class="empty-state">
+                    <p>No hay registros de asistencia</p>
+                </div>
+            </div>
+            <button class="pdf-button" id="pdf-asistencia">Descargar PDF</button>
+        </div>
+        
+        <div id="writings" class="tab-content">
+            <div class="table-container">
+                <div class="table-header">
+                    <div>ESTUDIANTE</div>
+                    <div>ESCRITURA</div>
+                    <div>ACCIONES</div>
+                </div>
+                <div class="empty-state">
+                    <p>No hay registros de escritura</p>
+                </div>
+            </div>
+            <button class="pdf-button" id="pdf-writings">Descargar PDF</button>
+        </div>
+        
+        <div id="conducta" class="tab-content">
+            <div class="table-container">
+                <div class="table-header">
+                    <div>ESTUDIANTE</div>
+                    <div>CONDUCTA</div>
+                    <div>ACCIONES</div>
+                </div>
+                <div class="empty-state">
+                    <p>No hay registros de conducta</p>
+                </div>
+            </div>
+            <button class="pdf-button" id="pdf-conducta">Descargar PDF</button>
+        </div>
+    </div>
+
+    <!-- MODAL FIX -->
+    <div class="modal-overlay" id="excel-modal">
+        <div class="modal-content">
+            <h3>Esta página dice</h3>
+            <p>Funcionalidad de importación Excel (simulada). En una implementación real, se procesaría el archivo y se almacenaría en localStorage.</p>
+            <button class="modal-btn" id="modal-aceptar">Aceptar</button>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching functionality
+        document.querySelectorAll('.nav-links li').forEach(item => {
+            item.addEventListener('click', () => {
+                document.querySelectorAll('.nav-links li').forEach(i => i.classList.remove('active'));
+                item.classList.add('active');
+                
+                const tabId = item.getAttribute('data-tab');
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                document.getElementById(tabId).classList.add('active');
+                
+                // Show PDF button only for specific tabs
+                document.querySelectorAll('.pdf-button').forEach(btn => {
+                    btn.style.display = 'none';
+                });
+                if (['asistencia', 'writings', 'conducta'].includes(tabId)) {
+                    document.getElementById(`pdf-${tabId}`).style.display = 'block';
+                }
+            });
+        });
+
+        // PDF download functionality
+        document.getElementById('pdf-asistencia').addEventListener('click', () => generatePDF('asistencia', 'Asistencia'));
+        document.getElementById('pdf-writings').addEventListener('click', () => generatePDF('writings', 'Writings'));
+        document.getElementById('pdf-conducta').addEventListener('click', () => generatePDF('conducta', 'Conducta'));
+
+        function generatePDF(tabId, title) {
+            const { jsPDF } = window.jspdf;
+            const element = document.getElementById(tabId);
+            
+            html2canvas(element).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                const imgWidth = 210;
+                const pageHeight = 295;
+                const imgHeight = canvas.height * imgWidth / canvas.width;
+                let heightLeft = imgHeight;
+                let position = 0;
+
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+
+                while (heightLeft >= 0) {
+                    position = heightLeft - imgHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+                }
+
+                pdf.save(`${title}_reporte.pdf`);
+            });
+        }
+
+        // MODAL FIX
+        const importBtn = document.getElementById('import-excel-btn');
+        const modal = document.getElementById('excel-modal');
+        const modalBtn = document.getElementById('modal-aceptar');
+        
+        importBtn.addEventListener('click', () => {
+            modal.style.display = 'flex';
+        });
+        
+        modalBtn.addEventListener('click', () => {
+            modal.style.display = 'none';
+        });
+        
+        // Close modal when clicking outside
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.style.display = 'none';
+            }
+        });
+
+        // Local storage management (simulated)
+        window.addEventListener('DOMContentLoaded', () => {
+            const storedData = localStorage.getItem('capiData');
+            if (storedData) {
+                // Restore data here
+            }
+        });
+    </script>
+</body>
+</html>
